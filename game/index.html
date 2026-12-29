@@ -1,0 +1,1087 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>冰壶对决 · Curling</title>
+<style>
+  * { box-sizing: border-box; }
+  :root{
+    --bg:#0a1424; --panel:#12203a; --panel2:#16283f; --line:#263d5f;
+    --text:#eaf2fc; --muted:#9db4cf; --red:#e5484d; --yellow:#f5c518;
+    --accent:#4da3ff; --good:#3ddc97;
+  }
+  html,body{ margin:0; padding:0; }
+  body{
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;
+    color:var(--text); min-height:100vh;
+    background:
+      radial-gradient(900px 520px at 18% -8%, #1d3a63 0%, transparent 60%),
+      radial-gradient(800px 500px at 95% 0%, #173457 0%, transparent 55%),
+      linear-gradient(180deg,#0c1830 0%, var(--bg) 55%, #070f1d 100%);
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  .wrap{ max-width:1080px; margin:0 auto; padding:16px 16px 34px; }
+  header{ display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:14px; }
+  h1{ font-size:26px; margin:0; letter-spacing:.5px; }
+  h1 .en{ color:var(--muted); font-size:14px; font-weight:600; letter-spacing:3px; margin-left:8px; }
+  .sub{ color:var(--muted); font-size:13px; margin-top:3px; }
+  .head-btns{ display:flex; gap:8px; }
+  button{
+    font:inherit; cursor:pointer; border:1px solid var(--line); color:var(--text);
+    background:var(--panel2); border-radius:10px; padding:8px 14px; min-height:38px;
+    transition:background .15s, border-color .15s, transform .05s;
+  }
+  button:hover{ background:#1c3355; }
+  button:active{ transform:translateY(1px); }
+  button.primary{ background:#1f5fd6; border-color:#2f74e8; font-weight:700; }
+  button.primary:hover{ background:#2a6de0; }
+  main{ display:grid; grid-template-columns:minmax(300px,460px) 1fr; gap:22px; align-items:start; }
+  @media (max-width:860px){
+    main{ grid-template-columns:1fr; }
+    .rinkwrap{ width:min(100%, max(320px, calc((100dvh - 315px) * 0.575))); margin:0 auto; }
+    .tname{ font-size:13.5px; }
+    .team{ padding:9px 8px 9px 11px; }
+    .hammer{ font-size:10px; padding:1px 5px; }
+    .scoreboard{ gap:6px; }
+    .midbox .end{ font-size:13px; }
+  }
+  @media (min-width:861px){
+    main{ grid-template-columns:auto 1fr; grid-template-rows:auto auto auto 1fr; column-gap:22px; row-gap:10px; }
+    main > section{ display:contents; }
+    .scoreboard{ grid-column:2; grid-row:1; margin-bottom:0; }
+    .status{ grid-column:2; grid-row:2; margin-bottom:0; }
+    .rinkwrap{ grid-column:1; grid-row:1 / 5; width:min(460px, calc((100vh - 132px) * 0.575)); min-width:300px; }
+    .controls{ grid-column:2; grid-row:3; margin-top:0; }
+    aside.panel{ grid-column:2; grid-row:4; }
+  }
+
+  /* scoreboard */
+  .scoreboard{ display:grid; grid-template-columns:1fr auto 1fr; gap:10px; align-items:stretch; margin-bottom:10px; }
+  .team{
+    background:linear-gradient(180deg,var(--panel2),var(--panel)); border:1px solid var(--line);
+    border-radius:14px; padding:10px 12px; position:relative; overflow:hidden;
+  }
+  .team::before{ content:""; position:absolute; left:0; top:0; bottom:0; width:5px; background:var(--tc,#888); }
+  .team.active{ border-color:var(--tc); box-shadow:0 0 0 1px var(--tc), 0 6px 22px rgba(0,0,0,.35); }
+  .team .row1{ display:flex; align-items:center; gap:7px; }
+  .dot{ width:13px; height:13px; border-radius:50%; background:var(--tc); box-shadow:inset 0 -2px 3px rgba(0,0,0,.35), 0 0 0 2px rgba(255,255,255,.15); flex:none; }
+  .tname{ font-weight:700; font-size:15px; white-space:nowrap; }
+  .hammer{ font-size:11px; color:#0a1424; background:var(--good); border-radius:20px; padding:1px 7px; font-weight:700; display:none; white-space:nowrap; flex:none; }
+  .hammer.on{ display:inline-block; }
+  .tscore{ font-size:34px; font-weight:800; line-height:1.05; margin:2px 0 4px; font-variant-numeric:tabular-nums; }
+  .pips{ display:flex; gap:4px; }
+  .pip{ width:11px; height:11px; border-radius:50%; background:var(--tc); box-shadow:inset 0 -2px 2px rgba(0,0,0,.4); }
+  .pip.used{ background:#33465f; box-shadow:none; }
+  .midbox{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:0 2px; }
+  .midbox .end{ font-weight:800; font-size:15px; white-space:nowrap; }
+  .midbox .vs{ color:var(--muted); font-size:11px; letter-spacing:2px; }
+
+  .status{
+    display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;
+    background:rgba(18,32,58,.75); border:1px solid var(--line); border-radius:12px;
+    padding:9px 13px; margin-bottom:10px; font-size:14px;
+  }
+  #statusText{ font-weight:700; }
+  #situationText{ color:var(--muted); font-size:13px; }
+
+  .rinkwrap{ position:relative; border-radius:18px; box-shadow:0 18px 50px rgba(0,0,0,.5), 0 0 0 1px #2a4568; overflow:hidden; background:#dfeefb; }
+  canvas#rink{ display:block; width:100%; height:auto; aspect-ratio:460/800; touch-action:none; cursor:grab; }
+  canvas#rink:active{ cursor:grabbing; }
+  .overlay{
+    position:absolute; inset:0; display:none; align-items:center; justify-content:center;
+    background:rgba(6,14,28,.55); backdrop-filter:blur(3px); padding:20px; z-index:5;
+  }
+  .overlay.show{ display:flex; }
+  .ovcard{
+    background:linear-gradient(180deg,#1a2f52,#12203a); border:1px solid #35527c; border-radius:18px;
+    padding:26px 30px; text-align:center; max-width:340px; width:100%;
+    box-shadow:0 24px 60px rgba(0,0,0,.55);
+  }
+  .ovcard h2{ margin:0 0 8px; font-size:24px; }
+  .ovcard p{ margin:0 0 18px; color:var(--muted); line-height:1.6; font-size:14px; }
+  .ovcard button{ width:100%; padding:12px; font-size:16px; }
+
+  /* power + spin + sweep */
+  .controls{ margin-top:12px; background:rgba(18,32,58,.75); border:1px solid var(--line); border-radius:14px; padding:12px 14px; }
+  .power-head{ display:flex; justify-content:space-between; font-size:13px; color:var(--muted); margin-bottom:6px; }
+  #powerLabel{ color:var(--text); font-weight:700; }
+  .powerbar{ position:relative; height:16px; border-radius:8px; background:#0d1a30; border:1px solid var(--line); overflow:hidden; }
+  #powerFill{
+    height:100%; width:46%; border-radius:8px;
+    background:linear-gradient(90deg,#37b6ff 0%,#3ddc97 45%,#f5c518 72%,#e5484d 100%);
+    background-size:460px 100%; transition:width .03s linear;
+  }
+  .ticks{ position:relative; height:18px; font-size:11px; color:var(--muted); margin-top:3px; }
+  .ticks span{ position:absolute; transform:translateX(-50%); white-space:nowrap; }
+  .ticks span::before{ content:""; position:absolute; left:50%; top:-5px; width:1px; height:5px; background:var(--muted); }
+  .spin-row{ display:flex; align-items:center; gap:10px; margin-top:10px; font-size:13px; color:var(--muted); }
+  .spin-row input[type=range]{ flex:1; accent-color:var(--accent); height:32px; }
+  #spinLabel{ min-width:86px; text-align:right; color:var(--text); font-weight:700; font-size:13px; }
+  #sweepBtn{
+    width:100%; margin-top:10px; padding:13px; font-size:16px; font-weight:800; letter-spacing:2px;
+    background:linear-gradient(180deg,#24507f,#173a63); border-color:#33639c; user-select:none; -webkit-user-select:none; touch-action:none;
+  }
+  #sweepBtn.sweeping{ background:linear-gradient(180deg,#2f7ad6,#1f5fd6); }
+  #sweepBtn:disabled{ opacity:.45; cursor:default; }
+  .help{ color:var(--muted); font-size:12.5px; line-height:1.7; margin-top:10px; text-align:center; }
+
+  /* side panel */
+  .panel{ display:flex; flex-direction:column; gap:14px; }
+  .card{ background:linear-gradient(180deg,var(--panel2),var(--panel)); border:1px solid var(--line); border-radius:16px; padding:16px 18px; }
+  .card h3{ margin:0 0 12px; font-size:15px; letter-spacing:1px; }
+  .seg{ display:flex; background:#0d1a30; border:1px solid var(--line); border-radius:11px; padding:3px; gap:3px; }
+  .seg button{ flex:1; border:none; background:transparent; border-radius:8px; padding:9px 6px; font-weight:700; color:var(--muted); }
+  .seg button.on{ background:#1f5fd6; color:#fff; }
+  .field{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:13px; font-size:14px; }
+  select{
+    font:inherit; color:var(--text); background:#0d1a30; border:1px solid var(--line);
+    border-radius:9px; padding:8px 10px; min-height:38px; min-width:118px;
+  }
+  select:disabled{ opacity:.4; }
+  .card ul{ margin:0; padding-left:19px; line-height:1.85; font-size:14px; color:#cfe0f4; }
+  .card p{ margin:0; line-height:1.8; font-size:14px; color:#cfe0f4; }
+  details.card summary{ cursor:pointer; font-weight:700; font-size:15px; letter-spacing:1px; min-height:32px; display:flex; align-items:center; }
+  details.card ul{ margin-top:10px; }
+  .kbd{ background:#0d1a30; border:1px solid var(--line); border-bottom-width:2px; border-radius:5px; padding:0 6px; font-size:12px; font-family:ui-monospace,monospace; }
+  .legend{ display:flex; gap:16px; flex-wrap:wrap; font-size:13px; color:var(--muted); }
+  .legend b{ color:var(--text); }
+  @media (max-width:860px){
+    .scoreboard{ gap:6px; }
+    .scoreboard .team{ padding:9px 6px 9px 10px; }
+    .scoreboard .row1{ gap:5px; }
+    .scoreboard .dot{ width:11px; height:11px; }
+    .scoreboard .tname{ font-size:13px; }
+    .scoreboard .hammer{ font-size:10px; padding:1px 4px; }
+    .midbox .end{ font-size:13px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>冰壶对决<span class="en">CURLING</span></h1>
+      <div class="sub">拖拽蓄力投壶，把壶停得比对手更靠近圆心，或把对方的壶击出大本营。</div>
+    </div>
+    <div class="head-btns">
+      <button id="soundBtn" type="button">声音：开</button>
+      <button id="restartBtn" type="button" class="primary">重新开局</button>
+    </div>
+  </header>
+
+  <main>
+    <section>
+      <div class="scoreboard">
+        <div class="team" id="card0" style="--tc:var(--red)">
+          <div class="row1"><span class="dot"></span><span class="tname" id="name0">你（红队）</span><span class="hammer" id="hammer0">后手</span></div>
+          <div class="tscore" id="score0">0</div>
+          <div class="pips" id="pips0"></div>
+        </div>
+        <div class="midbox">
+          <div class="end" id="endLabel">第 1 / 3 局</div>
+          <div class="vs">VS</div>
+        </div>
+        <div class="team" id="card1" style="--tc:var(--yellow)">
+          <div class="row1"><span class="dot"></span><span class="tname" id="name1">AI（黄队）</span><span class="hammer" id="hammer1">后手</span></div>
+          <div class="tscore" id="score1">0</div>
+          <div class="pips" id="pips1"></div>
+        </div>
+      </div>
+
+      <div class="status">
+        <span id="statusText">红队投壶</span>
+        <span id="situationText">大本营内暂无壶</span>
+      </div>
+
+      <div class="rinkwrap">
+        <canvas id="rink" width="460" height="800" aria-label="冰壶冰道"></canvas>
+        <div class="overlay" id="overlay">
+          <div class="ovcard">
+            <h2 id="ovTitle"></h2>
+            <p id="ovText"></p>
+            <button id="ovBtn" type="button" class="primary"></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="power-head"><span>投壶力度</span><span id="powerLabel">进营力度</span></div>
+        <div class="powerbar"><div id="powerFill"></div></div>
+        <div class="ticks">
+          <span style="left:33%">守卫</span>
+          <span style="left:46%">进营</span>
+          <span style="left:73%">击打</span>
+        </div>
+        <div class="spin-row">
+          <span>左旋</span>
+          <input type="range" id="spinRange" min="-100" max="100" step="5" value="0" aria-label="旋转方向与强度" />
+          <span>右旋</span>
+          <span id="spinLabel">直线</span>
+        </div>
+        <button id="sweepBtn" type="button" disabled>按 住 擦 冰</button>
+        <div class="help">在冰面上<b>向下拉拽</b>蓄力瞄准，松手投出（拖得越远力度越大，左右拖调整方向）。<br/>壶滑行时按住画布、<span class="kbd">空格</span> 或上方按钮擦冰，可让壶滑得更远、弧线更直。</div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="card">
+        <h3>比赛设置</h3>
+        <div class="seg" id="modeSeg">
+          <button type="button" data-mode="ai" class="on">人机对战</button>
+          <button type="button" data-mode="2p">双人轮流</button>
+        </div>
+        <div class="field">
+          <label for="diffSelect">AI 难度</label>
+          <select id="diffSelect">
+            <option value="easy">简单</option>
+            <option value="normal" selected>普通</option>
+            <option value="hard">困难</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="endsSelect">比赛局数</label>
+          <select id="endsSelect">
+            <option value="1">1 局定胜负</option>
+            <option value="3" selected>3 局</option>
+            <option value="5">5 局</option>
+          </select>
+        </div>
+        <div class="field">
+          <span>每局每方壶数</span><b>8 颗</b>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>玩法要点</h3>
+        <ul>
+          <li><b>进营（Draw）</b>：力度对准「进营」刻度，把壶停在大本营圆心附近。</li>
+          <li><b>守卫（Guard）</b>：在营前停一颗壶，挡住对手进营的线路。</li>
+          <li><b>击打（Takeout）</b>：大力度正撞对方的壶，把它打出大本营。</li>
+          <li><b>旋转弧线</b>：加旋后壶在后程会向旋转方向弯曲，可绕过守卫壶。</li>
+          <li><b>擦冰</b>：滑行中擦冰减小摩擦，壶滑得更远、弯得更少——力度稍小也能救回来。</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3>计分规则</h3>
+        <p>每局双方各投 8 颗、轮流出手。全部投完后，只有<b>离圆心最近的那颗壶所属一方</b>得分：该方每一颗比对方最近壶更靠近圆心、且位于大本营内的壶各得 1 分。营内无壶则本局 0 分（空局）。得分方下一局先手，对方获得后手优势；总分高者赢下比赛，平局自动加赛一局。</p>
+      </div>
+
+      <details class="card">
+        <summary>详细规则与操作</summary>
+        <ul>
+          <li>投出的壶若停在前掷线（红色粗线）之前，未能完全过线，该壶被移除。</li>
+          <li>壶滑出边线或完全滑过后线（大本营后方）即出局移除；被撞出的壶同样移除。</li>
+          <li>壶只要与大本营最外圈相切即算在营内，可参与计分。</li>
+          <li>键盘：<span class="kbd">←</span><span class="kbd">→</span> 调方向，<span class="kbd">↑</span><span class="kbd">↓</span> 调力度，<span class="kbd">回车</span> 投壶，滑行中按住<span class="kbd">空格</span>擦冰。</li>
+          <li>虚线为出手初段的预测轨迹（含旋转弧线），后程弯曲与碰撞需要自己判断。</li>
+        </ul>
+      </details>
+
+      <div class="card">
+        <div class="legend">
+          <span><b style="color:var(--red)">●</b> 红队</span>
+          <span><b style="color:var(--yellow)">●</b> 黄队</span>
+          <span>后手 = 本局最后一投</span>
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script>
+"use strict";
+/* ================= 常量与状态 ================= */
+var W = 460, H = 800;
+var CX = 230;                 // 冰道中线 x
+var HOUSE_Y = 155, HOUSE_R = 112;   // 大本营圆心与外圈半径
+var BACK_Y = HOUSE_Y - HOUSE_R;     // 后线
+var HOG_Y = 335;                    // 前掷线
+var SIDE_L = 48, SIDE_R = 412;      // 边线
+var LAUNCH_Y = 700;                 // 出手点
+var STONE_R = 16;
+var FRICTION = 110;                 // 冰面摩擦减速度 px/s^2
+var RESTITUTION = 0.93;             // 碰撞弹性
+var STONES_PER_END = 8;
+var TEAM_COLORS = ["#e5484d", "#f5c518"];
+var TEAM_DARK = ["#a92c31", "#b98d06"];
+
+var mode = "ai", difficulty = "normal", totalEnds = 3;
+var stones = [], thrown = [0, 0], totals = [0, 0];
+var endNum = 1, extraEnd = false, hammer = 1, currentTeam = 0;
+var phase = "aim"; // aim | moving | settling | aiwait | endover | matchover
+var aim = { angle: 0, power: 0.46 };
+var spinVal = 0;
+var dragging = null, sweeping = false, lastThrown = null, lastNote = "";
+var matchToken = 0, soundOn = true;
+var aiAimShown = null;
+
+var canvas = document.getElementById("rink");
+var ctx = canvas.getContext("2d");
+var dpr = Math.min(window.devicePixelRatio || 1, 2);
+canvas.width = W * dpr; canvas.height = H * dpr;
+ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+function clamp(v, a, b){ return v < a ? a : (v > b ? b : v); }
+function dist(x1, y1, x2, y2){ var dx = x2 - x1, dy = y2 - y1; return Math.sqrt(dx*dx + dy*dy); }
+function powerToSpeed(p){ return 175 + p * 375; }
+function teamName(t){
+  if (mode === "ai") return t === 0 ? "你（红队）" : "AI（黄队）";
+  return t === 0 ? "红方" : "黄方";
+}
+function isHumanTurn(){ return mode === "2p" || currentTeam === 0; }
+
+/* ================= 冰面预渲染 ================= */
+var iceCanvas = document.createElement("canvas");
+iceCanvas.width = W * 2; iceCanvas.height = H * 2;
+(function renderIce(){
+  var c = iceCanvas.getContext("2d");
+  c.setTransform(2, 0, 0, 2, 0, 0);
+  // 场边 apron
+  var g = c.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, "#274a73"); g.addColorStop(0.5, "#1d3a5f"); g.addColorStop(1, "#162c4a");
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  // 冰道主体
+  var ig = c.createLinearGradient(0, 0, W, 0);
+  ig.addColorStop(0, "#cfe6f7"); ig.addColorStop(0.18, "#eaf5fd");
+  ig.addColorStop(0.5, "#f4faff"); ig.addColorStop(0.82, "#eaf5fd"); ig.addColorStop(1, "#c9e2f5");
+  c.fillStyle = ig;
+  roundRect(c, 30, 18, W - 60, H - 36, 16); c.fill();
+  c.save();
+  roundRect(c, 30, 18, W - 60, H - 36, 16); c.clip();
+  // 纵向冰纹
+  var seed = 1234567;
+  function rnd(){ seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }
+  for (var i = 0; i < 46; i++){
+    var x = 34 + rnd() * (W - 68);
+    c.strokeStyle = "rgba(140,180,220," + (0.05 + rnd() * 0.09) + ")";
+    c.lineWidth = 1 + rnd() * 5;
+    c.beginPath(); c.moveTo(x, 14);
+    c.bezierCurveTo(x + (rnd()*24-12), H*0.33, x + (rnd()*24-12), H*0.66, x + (rnd()*16-8), H - 14);
+    c.stroke();
+  }
+  // 冰面颗粒 (pebble)
+  for (var j = 0; j < 5200; j++){
+    var px = 32 + rnd() * (W - 64), py = 20 + rnd() * (H - 40);
+    c.fillStyle = rnd() > 0.5 ? "rgba(255,255,255,0.5)" : "rgba(150,190,230,0.35)";
+    c.fillRect(px, py, 1.3, 1.3);
+  }
+  // 滑痕
+  for (var k = 0; k < 26; k++){
+    var sx = 60 + rnd() * (W - 120), sy = 60 + rnd() * (H - 140);
+    c.strokeStyle = "rgba(255,255,255," + (0.10 + rnd() * 0.16) + ")";
+    c.lineWidth = 1;
+    c.beginPath(); c.arc(sx, sy, 30 + rnd() * 90, rnd() * 6.28, rnd() * 2 + 0.4); c.stroke();
+  }
+  // 守卫区淡色带
+  c.fillStyle = "rgba(77,163,255,0.07)";
+  c.fillRect(SIDE_L, HOUSE_Y + HOUSE_R, SIDE_R - SIDE_L, HOG_Y - HOUSE_Y - HOUSE_R);
+  // 中场水印圈
+  c.strokeStyle = "rgba(90,140,200,0.14)"; c.lineWidth = 10;
+  c.beginPath(); c.arc(CX, 520, 86, 0, 6.2832); c.stroke();
+  c.fillStyle = "rgba(70,120,190,0.13)";
+  c.font = "800 21px system-ui, sans-serif"; c.textAlign = "center";
+  c.fillText("C U R L I N G", CX, 528);
+  c.restore();
+
+  // 大本营圆环
+  var rings = [
+    [HOUSE_R, "#2b6fd4"], [HOUSE_R * 0.67, "#ffffff"],
+    [HOUSE_R * 0.34, "#e5484d"], [13, "#ffffff"]
+  ];
+  rings.forEach(function(r){
+    var rg = c.createRadialGradient(CX - r[0]*0.35, HOUSE_Y - r[0]*0.35, r[0]*0.1, CX, HOUSE_Y, r[0]);
+    rg.addColorStop(0, shade(r[1], 26)); rg.addColorStop(1, r[1]);
+    c.fillStyle = rg;
+    c.beginPath(); c.arc(CX, HOUSE_Y, r[0], 0, 6.2832); c.fill();
+    c.strokeStyle = "rgba(20,50,90,0.25)"; c.lineWidth = 1; c.stroke();
+  });
+  // 圆心点
+  c.fillStyle = "#e5484d";
+  c.beginPath(); c.arc(CX, HOUSE_Y, 4, 0, 6.2832); c.fill();
+
+  // 线条
+  c.lineCap = "butt";
+  line(c, SIDE_L, 24, SIDE_L, H - 24, "rgba(40,90,160,0.55)", 2.5);      // 边线
+  line(c, SIDE_R, 24, SIDE_R, H - 24, "rgba(40,90,160,0.55)", 2.5);
+  line(c, CX, 24, CX, H - 24, "rgba(40,90,160,0.35)", 1.5);              // 中线
+  line(c, SIDE_L, HOUSE_Y, SIDE_R, HOUSE_Y, "rgba(40,90,160,0.45)", 1.5);// 丁字线
+  line(c, SIDE_L, BACK_Y, SIDE_R, BACK_Y, "rgba(40,90,160,0.6)", 2.5);   // 后线
+  line(c, SIDE_L, HOG_Y, SIDE_R, HOG_Y, "rgba(229,72,77,0.85)", 7);      // 前掷线
+  // 出手踏板 (hack)
+  c.fillStyle = "#33506f";
+  roundRect(c, CX - 26, LAUNCH_Y + 12, 20, 9, 3); c.fill();
+  roundRect(c, CX + 6, LAUNCH_Y + 12, 20, 9, 3); c.fill();
+  // 线条标注
+  c.fillStyle = "rgba(30,70,130,0.65)";
+  c.font = "600 11px 'PingFang SC','Microsoft YaHei',sans-serif"; c.textAlign = "left";
+  c.fillText("后线", SIDE_L + 5, BACK_Y - 6);
+  c.fillText("前掷线", SIDE_L + 5, HOG_Y - 9);
+  c.fillText("大本营", CX + HOUSE_R + 8, HOUSE_Y + 4);
+  // 冰道描边与内阴影
+  c.strokeStyle = "rgba(16,40,74,0.8)"; c.lineWidth = 2;
+  roundRect(c, 30, 18, W - 60, H - 36, 16); c.stroke();
+  var vg = c.createLinearGradient(0, 0, 0, H);
+  vg.addColorStop(0, "rgba(30,70,130,0.10)"); vg.addColorStop(0.12, "rgba(30,70,130,0)");
+  vg.addColorStop(0.9, "rgba(30,70,130,0)"); vg.addColorStop(1, "rgba(30,70,130,0.12)");
+  c.fillStyle = vg; roundRect(c, 30, 18, W - 60, H - 36, 16); c.fill();
+})();
+function roundRect(c, x, y, w, h, r){
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r);
+  c.closePath();
+}
+function line(c, x1, y1, x2, y2, style, w){
+  c.strokeStyle = style; c.lineWidth = w;
+  c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+}
+function shade(hex, amt){
+  var n = parseInt(hex.slice(1), 16);
+  var r = clamp((n >> 16) + amt, 0, 255), g = clamp((n >> 8 & 255) + amt, 0, 255), b = clamp((n & 255) + amt, 0, 255);
+  return "rgb(" + r + "," + g + "," + b + ")";
+}
+
+/* ================= 物理 ================= */
+function stepPhysics(arr, dt, sweepId, onHit){
+  var i, j, s;
+  for (i = 0; i < arr.length; i++){
+    s = arr[i];
+    if (!s.active) continue;
+    var sp = Math.sqrt(s.vx * s.vx + s.vy * s.vy);
+    if (sp > 0){
+      var sweepingThis = sweeping && sweepId === s.id;
+      // 旋转弧线: 垂直于速度方向的加速度, 速度越低弯曲越明显
+      if (s.spin !== 0){
+        var curl = s.spin * 10.5 * clamp(1.55 - sp / 330, 0.3, 1.35) * (sweepingThis ? 0.45 : 1);
+        var ux = s.vx / sp, uy = s.vy / sp;
+        s.vx += -uy * curl * dt;
+        s.vy +=  ux * curl * dt;
+      }
+      // 摩擦减速
+      var dec = FRICTION * (sweepingThis ? 0.52 : 1) * dt;
+      sp = Math.sqrt(s.vx * s.vx + s.vy * s.vy);
+      if (sp <= dec + 2.5){ s.vx = 0; s.vy = 0; }
+      else { var f = (sp - dec) / sp; s.vx *= f; s.vy *= f; }
+      s.x += s.vx * dt; s.y += s.vy * dt;
+      s.angle += s.spin * dt * (0.6 + sp / 160);
+      // 出界移除
+      if (s.x < SIDE_L || s.x > SIDE_R || s.y + STONE_R < BACK_Y || s.y > H - 8){
+        s.active = false; s.vx = 0; s.vy = 0;
+      }
+    }
+  }
+  // 壶间碰撞 (等质量弹性碰撞)
+  for (i = 0; i < arr.length; i++){
+    var a = arr[i]; if (!a.active) continue;
+    for (j = i + 1; j < arr.length; j++){
+      var b = arr[j]; if (!b.active) continue;
+      var dx = b.x - a.x, dy = b.y - a.y;
+      var d2 = dx * dx + dy * dy, min = STONE_R * 2;
+      if (d2 >= min * min || d2 === 0) continue;
+      var d = Math.sqrt(d2), nx = dx / d, ny = dy / d;
+      var overlap = (min - d) / 2;
+      a.x -= nx * overlap; a.y -= ny * overlap;
+      b.x += nx * overlap; b.y += ny * overlap;
+      var rvn = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+      if (rvn < 0){
+        var imp = -(1 + RESTITUTION) * rvn / 2;
+        a.vx -= imp * nx; a.vy -= imp * ny;
+        b.vx += imp * nx; b.vy += imp * ny;
+        b.spin += a.spin * 0.22; a.spin *= 0.55;
+        if (onHit) onHit(Math.abs(rvn));
+      }
+    }
+  }
+}
+function allStopped(arr){
+  for (var i = 0; i < arr.length; i++){
+    var s = arr[i];
+    if (s.active && (s.vx !== 0 || s.vy !== 0)) return false;
+  }
+  return true;
+}
+function computeScore(arr){
+  var inHouse = arr.filter(function(s){
+    return s.active && dist(s.x, s.y, CX, HOUSE_Y) <= HOUSE_R + STONE_R;
+  }).map(function(s){
+    return { team: s.team, d: dist(s.x, s.y, CX, HOUSE_Y) };
+  }).sort(function(p, q){ return p.d - q.d; });
+  if (!inHouse.length) return { team: -1, points: 0 };
+  var winTeam = inHouse[0].team, oppBest = Infinity;
+  inHouse.forEach(function(s){ if (s.team !== winTeam && s.d < oppBest) oppBest = s.d; });
+  var pts = 0;
+  inHouse.forEach(function(s){ if (s.team === winTeam && s.d < oppBest) pts++; });
+  return { team: winTeam, points: pts };
+}
+
+/* ================= 绘制 ================= */
+function drawStone(c, s, ghost){
+  var r = STONE_R;
+  c.save();
+  if (ghost) c.globalAlpha = 0.92;
+  // 投影
+  c.fillStyle = "rgba(25,55,95,0.30)";
+  c.beginPath(); c.ellipse(s.x + 3, s.y + 5, r * 0.98, r * 0.82, 0, 0, 6.2832); c.fill();
+  // 壶身 (花岗岩)
+  var g = c.createRadialGradient(s.x - r*0.4, s.y - r*0.45, r*0.15, s.x, s.y, r);
+  g.addColorStop(0, "#f2f5f8"); g.addColorStop(0.45, "#c3ccd6");
+  g.addColorStop(0.8, "#8d99a8"); g.addColorStop(1, "#66727f");
+  c.fillStyle = g;
+  c.beginPath(); c.arc(s.x, s.y, r, 0, 6.2832); c.fill();
+  c.strokeStyle = "rgba(40,55,75,0.55)"; c.lineWidth = 1; c.stroke();
+  // 壶身腰线
+  c.strokeStyle = "rgba(70,85,105,0.5)"; c.lineWidth = 2;
+  c.beginPath(); c.arc(s.x, s.y, r * 0.86, 0.15 * Math.PI, 0.85 * Math.PI); c.stroke();
+  // 顶部凹面
+  var g2 = c.createRadialGradient(s.x - 3, s.y - 4, 2, s.x, s.y, r * 0.72);
+  g2.addColorStop(0, "#e8edf2"); g2.addColorStop(1, "#a9b4c1");
+  c.fillStyle = g2;
+  c.beginPath(); c.arc(s.x, s.y, r * 0.72, 0, 6.2832); c.fill();
+  // 队色环
+  c.strokeStyle = TEAM_COLORS[s.team]; c.lineWidth = 3.2;
+  c.beginPath(); c.arc(s.x, s.y, r * 0.66, 0, 6.2832); c.stroke();
+  // 把手
+  c.save();
+  c.translate(s.x, s.y); c.rotate(s.angle);
+  var hg = c.createLinearGradient(0, -5, 0, 5);
+  hg.addColorStop(0, shade(TEAM_COLORS[s.team], 42));
+  hg.addColorStop(0.5, TEAM_COLORS[s.team]);
+  hg.addColorStop(1, TEAM_DARK[s.team]);
+  c.fillStyle = "rgba(30,45,70,0.35)";
+  roundRect(c, -r*0.62, -3.4 + 2, r*1.24, 7.5, 3.6); c.fill();
+  c.fillStyle = hg;
+  roundRect(c, -r*0.62, -3.8, r*1.24, 7.6, 3.8); c.fill();
+  c.strokeStyle = "rgba(0,0,0,0.25)"; c.lineWidth = 0.8; c.stroke();
+  c.fillStyle = TEAM_DARK[s.team];
+  c.beginPath(); c.arc(-r*0.52, 0, 2.6, 0, 6.2832); c.fill();
+  c.beginPath(); c.arc( r*0.52, 0, 2.6, 0, 6.2832); c.fill();
+  c.restore();
+  // 中心螺栓与高光
+  c.fillStyle = "#5b6774";
+  c.beginPath(); c.arc(s.x, s.y, 2.4, 0, 6.2832); c.fill();
+  c.strokeStyle = "rgba(255,255,255,0.75)"; c.lineWidth = 2; c.lineCap = "round";
+  c.beginPath(); c.arc(s.x, s.y, r * 0.9, Math.PI * 1.08, Math.PI * 1.42); c.stroke();
+  c.restore();
+}
+
+function drawAimPreview(){
+  var speed = powerToSpeed(aim.power);
+  var ghost = { x: CX, y: LAUNCH_Y, vx: Math.sin(aim.angle) * speed,
+                vy: -Math.cos(aim.angle) * speed, spin: spinVal, active: true, id: -1 };
+  var sim = [ghost], travelled = 0, px = ghost.x, py = ghost.y, dots = [];
+  var wasSweeping = sweeping; sweeping = false;
+  for (var i = 0; i < 300 && travelled < 250; i++){
+    stepPhysics(sim, 1 / 60, -999, null);
+    travelled += dist(px, py, ghost.x, ghost.y);
+    px = ghost.x; py = ghost.y;
+    if (i % 7 === 0) dots.push([ghost.x, ghost.y]);
+    if (!ghost.active || (ghost.vx === 0 && ghost.vy === 0)) break;
+  }
+  sweeping = wasSweeping;
+  ctx.fillStyle = "rgba(25,80,160,0.75)";
+  dots.forEach(function(p, idx){
+    ctx.globalAlpha = 0.9 - idx * 0.1;
+    ctx.beginPath(); ctx.arc(p[0], p[1], 3.4 - idx * 0.16, 0, 6.2832); ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+  // 方向箭头
+  var ax = CX + Math.sin(aim.angle) * (44 + aim.power * 46);
+  var ay = LAUNCH_Y - Math.cos(aim.angle) * (44 + aim.power * 46);
+  ctx.strokeStyle = TEAM_COLORS[currentTeam]; ctx.lineWidth = 4; ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(CX + Math.sin(aim.angle) * (STONE_R + 5), LAUNCH_Y - Math.cos(aim.angle) * (STONE_R + 5));
+  ctx.lineTo(ax, ay); ctx.stroke();
+  var ha = Math.atan2(ay - LAUNCH_Y, ax - CX);
+  ctx.fillStyle = TEAM_COLORS[currentTeam];
+  ctx.beginPath();
+  ctx.moveTo(ax + Math.cos(ha) * 11, ay + Math.sin(ha) * 11);
+  ctx.lineTo(ax + Math.cos(ha + 2.5) * 9, ay + Math.sin(ha + 2.5) * 9);
+  ctx.lineTo(ax + Math.cos(ha - 2.5) * 9, ay + Math.sin(ha - 2.5) * 9);
+  ctx.closePath(); ctx.fill();
+  // 拖拽蓄力线
+  if (dragging){
+    ctx.strokeStyle = "rgba(25,80,160,0.5)"; ctx.lineWidth = 2; ctx.setLineDash([5, 5]);
+    ctx.beginPath(); ctx.moveTo(dragging.startX, dragging.startY);
+    ctx.lineTo(dragging.x, dragging.y); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = "rgba(25,80,160,0.8)";
+    ctx.beginPath(); ctx.arc(dragging.x, dragging.y, 6, 0, 6.2832); ctx.fill();
+  }
+}
+
+function drawBroom(now){
+  if (!sweeping || phase !== "moving" || !lastThrown || !lastThrown.active) return;
+  var s = lastThrown;
+  var sp = Math.sqrt(s.vx*s.vx + s.vy*s.vy);
+  if (sp < 5) return;
+  var ux = s.vx / sp, uy = s.vy / sp;
+  var bx = s.x + ux * (STONE_R + 13) + Math.sin(now / 55) * 9 * -uy;
+  var by = s.y + uy * (STONE_R + 13) + Math.sin(now / 55) * 9 * ux;
+  ctx.save();
+  ctx.translate(bx, by); ctx.rotate(Math.atan2(uy, ux) + Math.PI / 2);
+  ctx.strokeStyle = "#8a5a2b"; ctx.lineWidth = 4; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(16, -42); ctx.stroke();
+  ctx.fillStyle = "#2b6fd4";
+  roundRect(ctx, -17, -5, 34, 10, 4); ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,0.85)"; ctx.lineWidth = 1.6;
+  for (var i = -14; i <= 14; i += 4){
+    ctx.beginPath(); ctx.moveTo(i, 5); ctx.lineTo(i, 10); ctx.stroke();
+  }
+  ctx.restore();
+  ctx.fillStyle = "rgba(255,255,255,0.75)";
+  for (var j = 0; j < 7; j++){
+    var a = now / 90 + j * 0.9;
+    ctx.beginPath();
+    ctx.arc(bx + Math.cos(a) * 20, by + Math.sin(a) * 8 + 6, 1.8, 0, 6.2832); ctx.fill();
+  }
+}
+
+function draw(now){
+  ctx.drawImage(iceCanvas, 0, 0, W, H);
+  // 计分壶高亮: 当前最近壶加光圈
+  var sc = computeScore(stones);
+  if (sc.team >= 0 && phase !== "moving"){
+    var best = null, bd = Infinity;
+    stones.forEach(function(s){
+      if (!s.active) return;
+      var d = dist(s.x, s.y, CX, HOUSE_Y);
+      if (d <= HOUSE_R + STONE_R && d < bd){ bd = d; best = s; }
+    });
+    if (best){
+      ctx.strokeStyle = "rgba(61,220,151," + (0.55 + Math.sin(now / 300) * 0.3) + ")";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(best.x, best.y, STONE_R + 5, 0, 6.2832); ctx.stroke();
+    }
+  }
+  stones.forEach(function(s){ if (s.active) drawStone(ctx, s, false); });
+  if (phase === "aim" || phase === "aiwait"){
+    var pulse = 1 + Math.sin(now / 280) * 0.05;
+    ctx.strokeStyle = TEAM_COLORS[currentTeam]; ctx.globalAlpha = 0.55; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(CX, LAUNCH_Y, STONE_R * pulse + 6, 0, 6.2832); ctx.stroke();
+    ctx.globalAlpha = 1;
+    drawStone(ctx, { x: CX, y: LAUNCH_Y, team: currentTeam, angle: spinVal * 0.7 }, true);
+    if (phase === "aim" && isHumanTurn()) drawAimPreview();
+    if (phase === "aiwait" && aiAimShown) drawAimPreview();
+  }
+  drawBroom(now);
+}
+
+/* ================= 音效 (WebAudio 合成) ================= */
+var audioCtx = null, slideGain = null, lastClickAt = 0;
+function ensureAudio(){
+  if (!soundOn) return;
+  if (!audioCtx){
+    try {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      var len = audioCtx.sampleRate * 1.2;
+      var buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      var data = buf.getChannelData(0);
+      for (var i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      var src = audioCtx.createBufferSource(); src.buffer = buf; src.loop = true;
+      var filter = audioCtx.createBiquadFilter();
+      filter.type = "bandpass"; filter.frequency.value = 900; filter.Q.value = 0.7;
+      slideGain = audioCtx.createGain(); slideGain.gain.value = 0;
+      src.connect(filter); filter.connect(slideGain); slideGain.connect(audioCtx.destination);
+      src.start();
+    } catch (e) { audioCtx = null; }
+  }
+  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+}
+function clickSound(intensity){
+  if (!soundOn || !audioCtx) return;
+  var now = performance.now();
+  if (now - lastClickAt < 45) return;
+  lastClickAt = now;
+  var t = audioCtx.currentTime;
+  var osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+  osc.type = "triangle";
+  osc.frequency.setValueAtTime(1900 + Math.random() * 500, t);
+  osc.frequency.exponentialRampToValueAtTime(700, t + 0.07);
+  g.gain.setValueAtTime(clamp(intensity / 320, 0.03, 0.4), t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+  osc.connect(g); g.connect(audioCtx.destination);
+  osc.start(t); osc.stop(t + 0.1);
+}
+function updateSlideSound(){
+  if (!audioCtx || !slideGain) return;
+  var target = 0;
+  if (soundOn && phase === "moving"){
+    var maxSp = 0;
+    stones.forEach(function(s){
+      if (s.active) maxSp = Math.max(maxSp, Math.sqrt(s.vx*s.vx + s.vy*s.vy));
+    });
+    target = clamp(maxSp / 2600, 0, 0.16) * (sweeping ? 1.5 : 1);
+  }
+  slideGain.gain.setTargetAtTime(target, audioCtx.currentTime, 0.08);
+}
+
+/* ================= 游戏流程 ================= */
+var stoneSeq = 0;
+function launch(team, angle, speed, spin){
+  var s = {
+    id: ++stoneSeq, team: team, x: CX, y: LAUNCH_Y,
+    vx: Math.sin(angle) * speed, vy: -Math.cos(angle) * speed,
+    spin: spin, angle: spin * 0.7, active: true
+  };
+  stones.push(s);
+  lastThrown = s;
+  thrown[team]++;
+  phase = "moving";
+  aiAimShown = null;
+  ensureAudio();
+  updateUI();
+}
+function settleShot(){
+  phase = "settling";
+  sweeping = false;
+  var token = matchToken;
+  // 未过前掷线的投出壶移除
+  if (lastThrown && lastThrown.active && lastThrown.y - STONE_R > HOG_Y){
+    lastThrown.active = false;
+    lastNote = "未完全过前掷线，该壶移除。";
+  } else {
+    lastNote = "";
+  }
+  updateUI();
+  setTimeout(function(){
+    if (token !== matchToken) return;
+    if (thrown[0] >= STONES_PER_END && thrown[1] >= STONES_PER_END) endOfEnd();
+    else {
+      currentTeam = 1 - currentTeam;
+      beginTurn();
+    }
+  }, 550);
+}
+function beginTurn(){
+  phase = "aim";
+  aim = { angle: 0, power: 0.46 };
+  spinVal = 0;
+  document.getElementById("spinRange").value = 0;
+  updateUI();
+  if (!isHumanTurn()) scheduleAI();
+}
+function endOfEnd(){
+  var sc = computeScore(stones);
+  if (sc.team >= 0) totals[sc.team] += sc.points;
+  var matchDone = endNum >= totalEnds && totals[0] !== totals[1];
+  phase = matchDone ? "matchover" : "endover";
+  // 后手转移: 得分方下一局先手; 空局后手不变
+  if (sc.team >= 0) hammer = 1 - sc.team;
+  updateUI();
+  var ovTitle = document.getElementById("ovTitle");
+  var ovText = document.getElementById("ovText");
+  var ovBtn = document.getElementById("ovBtn");
+  var endDesc = sc.team < 0
+    ? "本局大本营内无壶，空局，双方不得分。"
+    : teamName(sc.team) + " 本局得 " + sc.points + " 分。";
+  if (matchDone){
+    var winner = totals[0] > totals[1] ? 0 : 1;
+    ovTitle.textContent = teamName(winner) + " 获胜！";
+    ovText.textContent = endDesc + " 最终比分 " + totals[0] + " : " + totals[1] + "。" +
+      (mode === "ai" ? (winner === 0 ? "漂亮的胜利！" : "再来一局扳回来？") : "精彩的对局！");
+    ovBtn.textContent = "再来一局";
+  } else {
+    var tied = endNum >= totalEnds && totals[0] === totals[1];
+    ovTitle.textContent = (extraEnd ? "加赛局" : "第 " + endNum + " 局") + "结束";
+    ovText.textContent = endDesc + " 当前总比分 " + totals[0] + " : " + totals[1] + "。" +
+      (tied ? "比分打平，加赛一局定胜负！" : "下一局由" + teamName(1 - hammer) + "先手，" + teamName(hammer) + "握有后手。");
+    ovBtn.textContent = tied ? "进入加赛局" : "下一局";
+  }
+  document.getElementById("overlay").classList.add("show");
+}
+function startNextEnd(){
+  document.getElementById("overlay").classList.remove("show");
+  if (endNum >= totalEnds && totals[0] === totals[1]) extraEnd = true;
+  else endNum++;
+  stones = []; thrown = [0, 0]; lastThrown = null; lastNote = "";
+  currentTeam = 1 - hammer;
+  beginTurn();
+}
+function restartMatch(){
+  matchToken++;
+  totals = [0, 0]; endNum = 1; extraEnd = false; hammer = 1;
+  stones = []; thrown = [0, 0]; lastThrown = null; lastNote = "";
+  currentTeam = 0; dragging = null; sweeping = false; aiAimShown = null;
+  document.getElementById("overlay").classList.remove("show");
+  beginTurn();
+}
+
+/* ================= AI ================= */
+function evaluatePosition(arr, team){
+  var sc = computeScore(arr);
+  var remaining = (STONES_PER_END - thrown[0]) + (STONES_PER_END - thrown[1]);
+  var scoreWeight = remaining <= 4 ? 170 : 120;
+  var val = 0;
+  if (sc.team === team) val += sc.points * scoreWeight;
+  else if (sc.team >= 0) val -= sc.points * scoreWeight;
+  arr.forEach(function(s){
+    if (!s.active) return;
+    var d = dist(s.x, s.y, CX, HOUSE_Y);
+    var mine = s.team === team;
+    if (d <= HOUSE_R + STONE_R){
+      val += (mine ? 1 : -1) * (118 - d) * 0.55;
+    } else if (s.y > HOUSE_Y + HOUSE_R - 10 && s.y - STONE_R <= HOG_Y && Math.abs(s.x - CX) < 78){
+      // 守卫壶价值
+      val += (mine ? 1 : -0.8) * (17 - Math.abs(s.x - CX) * 0.1);
+    } else if (d <= HOUSE_R + 60){
+      val += (mine ? 1 : -1) * 4;
+    }
+  });
+  return val;
+}
+function aiChooseShot(){
+  var team = currentTeam;
+  var evalNoise = difficulty === "easy" ? 46 : (difficulty === "normal" ? 13 : 0);
+  var best = null, bestVal = -Infinity;
+  var wasSweeping = sweeping; sweeping = false;
+  var spins = [-0.8, 0, 0.8];
+  for (var ai = -8; ai <= 8; ai++){
+    var angle = ai * 0.035;
+    for (var speed = 262; speed <= 512; speed += 19){
+      for (var si = 0; si < spins.length; si++){
+        var clone = stones.filter(function(s){ return s.active; }).map(function(s){
+          return { id: s.id, team: s.team, x: s.x, y: s.y, vx: 0, vy: 0, spin: s.spin, angle: 0, active: true };
+        });
+        var shot = {
+          id: 99999, team: team, x: CX, y: LAUNCH_Y,
+          vx: Math.sin(angle) * speed, vy: -Math.cos(angle) * speed,
+          spin: spins[si], angle: 0, active: true
+        };
+        clone.push(shot);
+        for (var step = 0; step < 380; step++){
+          stepPhysics(clone, 1 / 30, -999, null);
+          if (allStopped(clone)) break;
+        }
+        if (shot.active && shot.y - STONE_R > HOG_Y) shot.active = false;
+        var v = evaluatePosition(clone, team) + (Math.random() * 2 - 1) * evalNoise;
+        if (v > bestVal){ bestVal = v; best = { angle: angle, speed: speed, spin: spins[si] }; }
+      }
+    }
+  }
+  sweeping = wasSweeping;
+  // 执行误差随难度变化
+  var angErr = difficulty === "easy" ? 0.038 : (difficulty === "normal" ? 0.019 : 0.008);
+  var spdErr = difficulty === "easy" ? 17 : (difficulty === "normal" ? 9 : 4);
+  best.angle += (Math.random() * 2 - 1) * angErr;
+  best.speed += (Math.random() * 2 - 1) * spdErr;
+  return best;
+}
+function scheduleAI(){
+  phase = "aiwait";
+  var token = matchToken;
+  updateUI();
+  setTimeout(function(){
+    if (token !== matchToken || phase !== "aiwait") return;
+    var shot = aiChooseShot();
+    aim = { angle: shot.angle, power: clamp((shot.speed - 175) / 375, 0, 1) };
+    spinVal = shot.spin;
+    document.getElementById("spinRange").value = Math.round(shot.spin * 100);
+    aiAimShown = shot;
+    updateUI();
+    setTimeout(function(){
+      if (token !== matchToken || phase !== "aiwait") return;
+      launch(currentTeam, shot.angle, shot.speed, shot.spin);
+    }, 750);
+  }, 650);
+}
+
+/* ================= UI ================= */
+function $(id){ return document.getElementById(id); }
+function buildPips(){
+  [0, 1].forEach(function(t){
+    var box = $("pips" + t);
+    box.innerHTML = "";
+    for (var i = 0; i < STONES_PER_END; i++){
+      var p = document.createElement("span");
+      p.className = "pip";
+      box.appendChild(p);
+    }
+  });
+}
+function powerZoneLabel(){
+  var speed = powerToSpeed(aim.power);
+  var stopY = LAUNCH_Y - speed * speed / (2 * FRICTION);
+  if (speed > 438) return "击打力度";
+  if (stopY - STONE_R > HOG_Y) return "未过前掷线";
+  if (stopY > HOUSE_Y + HOUSE_R) return "守卫力度";
+  if (stopY > BACK_Y) return "进营力度";
+  return "穿营力度";
+}
+function updateUI(){
+  $("name0").textContent = teamName(0);
+  $("name1").textContent = teamName(1);
+  $("score0").textContent = totals[0];
+  $("score1").textContent = totals[1];
+  $("endLabel").textContent = extraEnd ? "加赛局" : ("第 " + endNum + " / " + totalEnds + " 局");
+  $("hammer0").className = "hammer" + (hammer === 0 ? " on" : "");
+  $("hammer1").className = "hammer" + (hammer === 1 ? " on" : "");
+  var inPlay = phase === "aim" || phase === "aiwait" || phase === "moving" || phase === "settling";
+  $("card0").className = "team" + (inPlay && currentTeam === 0 ? " active" : "");
+  $("card1").className = "team" + (inPlay && currentTeam === 1 ? " active" : "");
+  [0, 1].forEach(function(t){
+    var pips = $("pips" + t).children;
+    for (var i = 0; i < pips.length; i++){
+      pips[i].className = "pip" + (i < thrown[t] ? " used" : "");
+    }
+  });
+  // 状态文案
+  var st = "";
+  if (phase === "aim"){
+    st = teamName(currentTeam) + "投第 " + (thrown[currentTeam] + 1) + " 颗壶" +
+         (isHumanTurn() ? "，向下拉拽蓄力" : "");
+  } else if (phase === "aiwait"){
+    st = aiAimShown ? "AI 已瞄准，即将出手…" : "AI 思考中…";
+  } else if (phase === "moving"){
+    st = teamName(currentTeam) + "的壶滑行中" + (isHumanTurn() ? "，可按住擦冰" : "");
+  } else if (phase === "settling"){
+    st = lastNote || "壶已停稳";
+  } else if (phase === "endover"){
+    st = "本局结束";
+  } else if (phase === "matchover"){
+    st = "比赛结束";
+  }
+  $("statusText").textContent = st;
+  // 局势
+  var sc = computeScore(stones);
+  $("situationText").textContent = sc.team < 0
+    ? "大本营内暂无壶"
+    : "当前局势：" + teamName(sc.team) + "暂得 " + sc.points + " 分";
+  // 力度与旋转
+  $("powerFill").style.width = (aim.power * 100) + "%";
+  $("powerLabel").textContent = powerZoneLabel() + " · " + Math.round(aim.power * 100) + "%";
+  var sp = Math.round(spinVal * 100);
+  $("spinLabel").textContent = sp === 0 ? "直线" : (sp < 0 ? "左旋 " + (-sp) + "%" : "右旋 " + sp + "%");
+  $("sweepBtn").disabled = !(phase === "moving" && isHumanTurn());
+  $("sweepBtn").className = sweeping ? "sweeping" : "";
+  $("diffSelect").disabled = mode !== "ai";
+}
+
+/* ================= 输入 ================= */
+function canvasPos(e){
+  var r = canvas.getBoundingClientRect();
+  return {
+    x: (e.clientX - r.left) * W / r.width,
+    y: (e.clientY - r.top) * H / r.height
+  };
+}
+canvas.addEventListener("pointerdown", function(e){
+  ensureAudio();
+  if (phase === "moving" && isHumanTurn()){
+    sweeping = true; updateUI();
+    canvas.setPointerCapture(e.pointerId);
+    return;
+  }
+  if (phase !== "aim" || !isHumanTurn()) return;
+  var p = canvasPos(e);
+  dragging = { startX: p.x, startY: p.y, x: p.x, y: p.y };
+  canvas.setPointerCapture(e.pointerId);
+  e.preventDefault();
+});
+canvas.addEventListener("pointermove", function(e){
+  if (!dragging) return;
+  var p = canvasPos(e);
+  dragging.x = p.x; dragging.y = p.y;
+  var dx = dragging.startX - p.x, dy = dragging.startY - p.y; // 弹弓式: 反向为投掷方向
+  var len = Math.sqrt(dx * dx + dy * dy);
+  if (len > 6){
+    aim.angle = clamp(Math.atan2(dx, -dy), -0.62, 0.62);
+    aim.power = clamp((len - 8) / 255, 0.02, 1);
+    updateUI();
+  }
+});
+function endDrag(e, cancelled){
+  if (sweeping && phase === "moving"){ sweeping = false; updateUI(); }
+  if (!dragging) return;
+  var dx = dragging.startX - dragging.x, dy = dragging.startY - dragging.y;
+  var len = Math.sqrt(dx * dx + dy * dy);
+  dragging = null;
+  if (cancelled || phase !== "aim" || !isHumanTurn()){ updateUI(); return; }
+  if (len < 30){ updateUI(); return; } // 拖拽太短视为取消
+  launch(currentTeam, aim.angle, powerToSpeed(aim.power), spinVal);
+}
+canvas.addEventListener("pointerup", function(e){ endDrag(e, false); });
+canvas.addEventListener("pointercancel", function(e){ endDrag(e, true); });
+
+var sweepBtn = $("sweepBtn");
+function sweepOn(e){ e.preventDefault(); ensureAudio(); if (phase === "moving" && isHumanTurn()){ sweeping = true; updateUI(); } }
+function sweepOff(){ if (sweeping){ sweeping = false; updateUI(); } }
+sweepBtn.addEventListener("pointerdown", sweepOn);
+sweepBtn.addEventListener("pointerup", sweepOff);
+sweepBtn.addEventListener("pointerleave", sweepOff);
+sweepBtn.addEventListener("pointercancel", sweepOff);
+
+$("spinRange").addEventListener("input", function(){
+  spinVal = parseInt(this.value, 10) / 100;
+  updateUI();
+});
+document.addEventListener("keydown", function(e){
+  var tag = (e.target && e.target.tagName) || "";
+  if (tag === "SELECT" || tag === "INPUT") return;
+  if (e.code === "Space"){
+    e.preventDefault();
+    ensureAudio();
+    if (phase === "moving" && isHumanTurn() && !sweeping){ sweeping = true; updateUI(); }
+    return;
+  }
+  if (phase !== "aim" || !isHumanTurn()) return;
+  if (e.key === "ArrowLeft"){ aim.angle = clamp(aim.angle - 0.012, -0.62, 0.62); e.preventDefault(); }
+  else if (e.key === "ArrowRight"){ aim.angle = clamp(aim.angle + 0.012, -0.62, 0.62); e.preventDefault(); }
+  else if (e.key === "ArrowUp"){ aim.power = clamp(aim.power + 0.015, 0.02, 1); e.preventDefault(); }
+  else if (e.key === "ArrowDown"){ aim.power = clamp(aim.power - 0.015, 0.02, 1); e.preventDefault(); }
+  else if (e.key === "Enter"){ ensureAudio(); launch(currentTeam, aim.angle, powerToSpeed(aim.power), spinVal); return; }
+  else return;
+  updateUI();
+});
+document.addEventListener("keyup", function(e){
+  if (e.code === "Space" && sweeping){ sweeping = false; updateUI(); }
+});
+
+/* 设置与按钮 */
+$("modeSeg").addEventListener("click", function(e){
+  var btn = e.target.closest("button[data-mode]");
+  if (!btn || btn.dataset.mode === mode) return;
+  mode = btn.dataset.mode;
+  Array.prototype.forEach.call(this.children, function(b){
+    b.className = b.dataset.mode === mode ? "on" : "";
+  });
+  restartMatch();
+});
+$("diffSelect").addEventListener("change", function(){ difficulty = this.value; restartMatch(); });
+$("endsSelect").addEventListener("change", function(){ totalEnds = parseInt(this.value, 10); restartMatch(); });
+$("restartBtn").addEventListener("click", function(){ ensureAudio(); restartMatch(); });
+$("soundBtn").addEventListener("click", function(){
+  soundOn = !soundOn;
+  this.textContent = "声音：" + (soundOn ? "开" : "关");
+  if (soundOn) ensureAudio();
+});
+$("ovBtn").addEventListener("click", function(){
+  if (phase === "matchover") restartMatch();
+  else startNextEnd();
+});
+
+/* ================= 主循环 ================= */
+var lastTime = performance.now();
+function frame(now){
+  var dt = Math.min((now - lastTime) / 1000, 0.05);
+  lastTime = now;
+  if (phase === "moving"){
+    var sub = 3, sdt = dt / sub;
+    for (var i = 0; i < sub; i++){
+      stepPhysics(stones, sdt, lastThrown ? lastThrown.id : -1, clickSound);
+    }
+    if (allStopped(stones)) settleShot();
+  }
+  updateSlideSound();
+  draw(now);
+  requestAnimationFrame(frame);
+}
+buildPips();
+restartMatch();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
